@@ -62,7 +62,24 @@ jobs:
       - name: Build
         run: dotnet build Marketplace.sln --configuration Release --no-restore
 
-      - name: Run tests
+      
+      - name: Domain tests
+        run: >
+          dotnet test tests/Marketplace.Domain.Tests
+          --configuration Release --no-build
+          --logger "console;verbosity=detailed"
+          --logger "trx;LogFileName=domain-results.trx"
+
+      - name: Application tests
+        if: success() || failure()
+        run: >
+          dotnet test tests/Marketplace.Application.Tests
+          --configuration Release --no-build
+          --logger "console;verbosity=detailed"
+          --logger "trx;LogFileName=application-results.trx"
+
+      - name: Integration tests
+        if: success() || failure()
         env:
           ASPNETCORE_ENVIRONMENT: Development
           ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=marketplace_dev;Username=postgres;Password=postgres
@@ -70,7 +87,12 @@ jobs:
           RabbitMQ__Port: 5672
           RabbitMQ__UserName: guest
           RabbitMQ__Password: guest
-        run: dotnet test Marketplace.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+        run: >
+          dotnet test tests/Marketplace.IntegrationTests
+          --configuration Release --no-build
+          --logger "console;verbosity=detailed"
+          --logger "trx;LogFileName=integration-results.trx"
+
 
       - name: Upload test results
         if: always()
